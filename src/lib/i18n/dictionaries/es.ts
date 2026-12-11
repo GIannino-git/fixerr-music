@@ -1,0 +1,13 @@
+import type { Dictionary } from "./en";
+// DRAFT — pending native-speaker review.
+const es: Partial<Dictionary> = {
+  "nav.home": "Inicio", "nav.music": "Música", "nav.videos": "Videos", "nav.events": "Eventos", "nav.about": "Biografía", "nav.studio": "Estudio", "nav.beats": "Beats", "nav.shop": "Tienda", "nav.membership": "Club de fans", "nav.booking": "Contrataciones", "nav.collaborations": "Colaboraciones", "nav.exclusive": "Exclusivo", "nav.giveaways": "Sorteos", "nav.pressKit": "Kit de prensa", "nav.contact": "Contacto", "nav.privacy": "Privacidad", "nav.terms": "Términos", "nav.account": "Cuenta", "nav.login": "Entrar", "nav.cart": "Carrito", "nav.menu": "Menú", "nav.close": "Cerrar", "nav.skip": "Saltar al contenido",
+  "hero.listen": "Escuchar ahora", "hero.watch": "Ver último video", "hero.book": "Contratar a FIXERR", "hero.scroll": "Desliza",
+  "home.latestRelease": "Último lanzamiento", "home.featuredVideos": "Videos destacados", "home.intro": "El artista", "home.upcoming": "Próximas presentaciones", "home.services": "Servicios de producción", "home.collabs": "Colaboraciones", "home.merch": "Mercancía", "home.fanclub": "Únete al club de fans", "home.instagram": "En Instagram", "home.newsletter": "Mantente al día",
+  "common.viewAll": "Ver todo", "common.readMore": "Leer más", "common.play": "Reproducir", "common.pause": "Pausa", "common.share": "Compartir", "common.copied": "Enlace copiado", "common.placeholder": "Provisional", "common.comingSoon": "Próximamente", "common.noItems": "Aún no hay publicaciones.", "common.tickets": "Entradas", "common.details": "Detalles", "common.submit": "Enviar", "common.sending": "Enviando…", "common.email": "Correo", "common.name": "Nombre", "common.message": "Mensaje", "common.subscribe": "Suscribirse", "common.addToCart": "Añadir al carrito", "common.outOfStock": "Agotado", "common.previewUnavailable": "Vista previa no disponible", "common.membersOnly": "Solo miembros", "common.upcoming": "Próximos", "common.past": "Anteriores", "common.all": "Todos", "common.search": "Buscar",
+  "newsletter.title": "Escucha la nueva música primero", "newsletter.body": "Lanzamientos, shows y novedades. Sin spam.", "newsletter.success": "Revisa tu correo para confirmar la suscripción.",
+  "draft.notice": "Esta traducción es un borrador y aún no ha sido revisada. La versión en inglés es la oficial.",
+  "consent.title": "Cookies y estadísticas", "consent.body": "Usamos cookies esenciales. Con tu permiso también medimos el uso de forma anónima.", "consent.accept": "Permitir estadísticas", "consent.decline": "Solo esenciales",
+  "footer.rights": "Todos los derechos reservados.",
+};
+export default es;

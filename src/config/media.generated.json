@@ -1,0 +1,33 @@
+{
+  "heroImage": "/media/hero.jpg",
+  "heroVideo": null,
+  "heroPoster": "/media/hero.jpg",
+  "portrait": "/media/portrait.jpg",
+  "logo": null,
+  "gallery": [
+    {
+      "src": "/media/gallery-1.jpg",
+      "alt": "Black-and-white street photo of FIXERR with two companions beside tropical plants",
+      "credit": "[Photographer credit — confirm]"
+    },
+    {
+      "src": "/media/gallery-2.jpg",
+      "alt": "Black-and-white photo of FIXERR and a companion at an infinity-pool edge above a city skyline",
+      "credit": "[Photographer credit — confirm]"
+    }
+  ],
+  "pressPhotos": [
+    {
+      "src": "/media/gallery-1.jpg",
+      "alt": "Black-and-white street photo of FIXERR with two companions beside tropical plants",
+      "credit": "[Photographer credit — confirm]",
+      "downloadUrl": "/media/gallery-1.jpg"
+    },
+    {
+      "src": "/media/gallery-2.jpg",
+      "alt": "Black-and-white photo of FIXERR and a companion at an infinity-pool edge above a city skyline",
+      "credit": "[Photographer credit — confirm]",
+      "downloadUrl": "/media/gallery-2.jpg"
+    }
+  ]
+}

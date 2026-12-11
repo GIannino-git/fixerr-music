@@ -32,6 +32,8 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+# the template holds variable names only, never values
+!.env.example
 
 # vercel
 .vercel
@@ -39,3 +41,17 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# FIXERR MUSIC: never commit
+# photos not cleared for publication
+/media-hold/
+# local screenshots and the private preview page source
+/preview/
+/preview-page/
+/test-results/
+/playwright-report/
+/docs/audits/screenshots/*.png
+!/docs/audits/screenshots/.gitkeep
+# subagent local memory
+/.claude/agent-memory-local/
+/.claude/settings.local.json
