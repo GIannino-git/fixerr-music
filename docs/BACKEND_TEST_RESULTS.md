@@ -213,3 +213,48 @@ npx eslint tests  exit 0
 ```
 
 Probe, not pinned because the policy is silent on it: out-of-range offsets (`+25:00`, `+05:60`, `+99:99`) give `""` because V8 rejects them. `-00:00` and `+23:59` are accepted. The results were the same with TZ=UTC and TZ=Asia/Tokyo.
+
+## WP2a foundations: unit tests (2026-12-11)
+
+Recorded by the qa-engineer. **Unit tests only.** Integration tests and `supabase db reset` were deliberately not run because the database-architect was changing the local stack at the same time. All dependencies are mocked: Supabase clients, `fetch`, auth, audit and `next/cache`. Every env value in a fixture is an obviously fake string. No binary fixtures were added; byte signatures are built inside the tests.
+
+| File | Covers |
+| --- | --- |
+| `tests/unit/log.test.ts` | `redact` (nested objects and arrays, cycles, depth/array/string caps, Errors, Maps), `isSensitiveKey`, `maskEmails`, JSON-line output, debug suppressed in production, `runWithRequestId` / `currentRequestId`, `sanitizeRequestId` |
+| `tests/unit/errors.test.ts` | `AppError`, `isPermissionError`, `toActionResult` (public message, `PERMISSION_MESSAGE`, `GENERIC_MESSAGE` without leaks, `redirect()` / `notFound()` re-thrown) |
+| `tests/unit/http-response-query.test.ts` | `ok`/`fail` envelope and `no-store`, `withRoute` (500 `internal_error` with no stack, `AppError` mapping, `x-request-id`, query string not logged, control flow re-thrown), `listQuerySchema`, `escapeIlike` (including PostgREST `.or()` injection strings), `rangeFor` |
+| `tests/unit/env-server.test.ts` | `isProductionEnv`; every fatal production rule; boundaries; dev gives warnings only; problems and `describeEnvProblems` never contain a value |
+| `tests/unit/instrumentation.test.ts` | `register()` throws in production with names only, warns in dev, no-op on edge; `onRequestError` drops the query string, cookies, the authorization header and emails |
+| `tests/unit/file-signature.test.ts` | `detectSignature` for all 12 MIME types plus rejects, `looksLikeMarkup`, `signatureMatches`, `sniffStorageObject` (bucket and path guards, SSRF origin guard, Range / no-redirect / no-store, 64-byte read cap, error paths) |
+| `tests/unit/email-templates.test.ts` | All 15 templates: render, HTML escaping, `safeUrl`, one-line subjects, no remote resources, SEC-11 no-echo, unchanged wording |
+| `tests/unit/email-deliver.test.ts` | `deliver()`: Idempotency-Key, fixed error codes for non-2xx, throw and timeout, not configured, render failure, masked delivery log |
+| `tests/unit/settings-fail-closed.test.ts` | `failClosedSettings`, and `getSiteSettings` falling back to it on a read error or a missing client |
+| `tests/unit/content-repo.test.ts` | `ContentUnavailableError` for all 12 readers, no `file_path` in any select, explicit columns on releases/beats/products, demo mode unchanged |
+| `tests/unit/password-max.test.ts` | Password length: 72 accepted, 73 rejected (login, register, new password) |
+| `tests/unit/media-register-upload.test.ts` | `registerUpload`: a signature mismatch or sniff failure removes the object (no row), a match inserts `media_assets`, input/permission/MIME guards |
+| `tests/unit/sitemap.test.ts` | Static URLs survive `ContentUnavailableError`; private routes never listed; other errors propagate |
+| `tests/unit/health-route.test.ts` | Liveness 200; `deep` without a token, with a wrong token or with a bad `deep` value gives 404; DB failure gives 503 with codes only; env problems by name only |
+
+### Commands and results
+
+```
+$ npx vitest run            # exit 0 (run twice, identical)
+ Test Files  32 passed (32)
+      Tests  995 passed | 5 expected fail (1000)
+$ npx eslint tests          # exit 0, no output
+$ npx tsc --noEmit          # exit 0, no output
+```
+
+Before this work the baseline was 18 files and 452 tests. The 5 "expected fail" entries are `test.fails("BUG: …")` pins. Each one starts failing (turns red) once its bug is fixed, and the pin is then turned into a normal test.
+
+### Bugs pinned
+
+| ID | Severity | Location | Finding |
+| --- | --- | --- | --- |
+| QA-SIG-1 | Low | `src/lib/security/file-signature.ts` (`looksLikeMarkup` / MP3 frame-sync branch) | UTF-16LE BOM (`FF FE`) + space + `<svg …>` is detected as `audio/mpeg`. A markup file declared `audio/mpeg` passes `registerUpload` into `public-media`. |
+| QA-LOG-1 | Low | `src/lib/log.ts` `EMAIL_IN_TEXT` | `jane.o'brien@example.com` becomes `jane.o'b***@example.com`. The app's own `z.email()` accepts `'`. |
+| QA-LOG-2 | Low | `src/lib/log.ts` `isSensitiveKey` | `x-forwarded-for` is not redacted, although `x-real-ip` is. |
+| QA-PW-1 | Low | `src/lib/validation/schemas.ts:120,124` | The 72 limit counts characters, but bcrypt limits bytes. 72 characters of `é` (141 bytes) passes validation. |
+| QA-MAIL-1 | Informational | `src/lib/email/index.ts` `postEmail` | A 2xx response with a non-JSON body is reported as `sent:false` / `send_failed`. |
+
+`docs/SECURITY_TEST_RESULTS.md` was not changed in this task.
