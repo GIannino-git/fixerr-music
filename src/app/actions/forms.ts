@@ -4,9 +4,9 @@ import { bookingSchema, contactSchema, giveawayEntrySchema, newsletterSchema, pa
 import { zodFieldErrors, type ActionResult } from "@/lib/action-result";
 import { rateLimit, clientIp, hashIp } from "@/lib/security/request";
 import { insertRow, StorageUnavailableError } from "@/lib/store/submissions";
-import { sendEmail, staffInbox } from "@/lib/email";
+import { deliver, staffInbox } from "@/lib/email";
 import { cleanText } from "@/lib/security/sanitize";
-import { getGiveaways } from "@/lib/content/repo";
+import { getGiveaways, ContentUnavailableError } from "@/lib/content/repo";
 import { giveawayState, normalizeEntryEmail } from "@/lib/giveaway";
 import { getSiteSettings } from "@/lib/settings";
 import { getCurrentUser } from "@/lib/auth";
@@ -59,8 +59,23 @@ export async function submitBooking(input: unknown): Promise<ActionResult> {
   const staff = staffInbox("booking");
   await Promise.all([
     // SEC-11: the acknowledgement goes to an unverified address, so it repeats none of the visitor's text.
-    sendEmail({ to: v.email, subject: "We received your booking request — FIXERR MUSIC", text: `Hello,\n\nThank you for your booking request. Our team will review it and get back to you. Please note: this is a request only and is not a confirmed booking until you receive a written confirmation and the deposit has been received.\n\n— FIXERR MUSIC management` }),
-    staff ? sendEmail({ to: staff, replyTo: v.email, subject: `New booking request: ${v.eventType} on ${v.eventDate}`, text: `Name: ${v.name}\nOrganisation: ${v.organization || "-"}\nEmail: ${v.email}\nWhatsApp: ${v.whatsapp || "-"}\nEvent: ${v.eventType} on ${v.eventDate}\nLocation: ${v.eventLocation} / ${v.venue || "-"}\nAudience: ${v.audience ?? "-"}\nBudget: ${v.budget || "-"}\nService: ${v.service}\n\n${v.details || ""}\n\nManage in Admin → Bookings.` }) : null,
+    deliver("bookingReceived", v.email, {}),
+    staff ? deliver("adminAlert", staff, {
+      subject: `New booking request: ${v.eventType} on ${v.eventDate}`,
+      fields: [
+        ["Name", v.name],
+        ["Organisation", v.organization || "-"],
+        ["Email", v.email],
+        ["WhatsApp", v.whatsapp || "-"],
+        ["Event", `${v.eventType} on ${v.eventDate}`],
+        ["Location", `${v.eventLocation} / ${v.venue || "-"}`],
+        ["Audience", String(v.audience ?? "-")],
+        ["Budget", v.budget || "-"],
+        ["Service", v.service],
+      ],
+      body: v.details || null,
+      footer: "Manage in Admin → Bookings.",
+    }, { replyTo: v.email }) : null,
   ]);
   return { ok: true, message: "Thank you — your booking request has been received. A request is not a confirmed booking; our team will contact you to review availability and terms." };
 }
@@ -74,7 +89,7 @@ export async function submitContact(input: unknown): Promise<ActionResult> {
   const failed = await persist("contact_messages", { kind: "general", name: cleanText(v.name, 120), email: v.email, subject: cleanText(v.subject, 160), message: cleanText(v.message, 5000), source_ip_hash: hashIp(await clientIp()) });
   if (failed) return failed;
   const staff = staffInbox("general");
-  if (staff) await sendEmail({ to: staff, replyTo: v.email, subject: `Contact: ${v.subject}`, text: `From: ${v.name} <${v.email}>\n\n${v.message}` });
+  if (staff) await deliver("adminAlert", staff, { subject: `Contact: ${v.subject}`, fields: [["From", `${v.name} <${v.email}>`]], body: v.message }, { replyTo: v.email });
   return { ok: true, message: "Thanks for reaching out. We'll get back to you as soon as possible." };
 }
 
@@ -87,7 +102,7 @@ export async function submitPartnership(input: unknown): Promise<ActionResult> {
   const failed = await persist("contact_messages", { kind: `partnership:${v.kind}`, name: cleanText(v.name, 120), email: v.email, subject: `Partnership inquiry — ${cleanText(v.organization, 160)}`, message: cleanText(v.message, 5000), source_ip_hash: hashIp(await clientIp()) });
   if (failed) return failed;
   const staff = staffInbox("general");
-  if (staff) await sendEmail({ to: staff, replyTo: v.email, subject: `Partnership inquiry (${v.kind}): ${v.organization}`, text: `From: ${v.name} <${v.email}>\nOrganisation: ${v.organization}\n\n${v.message}` });
+  if (staff) await deliver("adminAlert", staff, { subject: `Partnership inquiry (${v.kind}): ${v.organization}`, fields: [["From", `${v.name} <${v.email}>`], ["Organisation", v.organization]], body: v.message }, { replyTo: v.email });
   return { ok: true, message: "Thank you. Management will review your inquiry and respond if there is a fit." };
 }
 
@@ -102,7 +117,7 @@ export async function submitQuote(input: unknown): Promise<ActionResult> {
   const failed = await persist("contact_messages", { kind: `quote:${cleanText(v.service, 80)}`, name: cleanText(v.name, 120), email: v.email, subject: `Studio quotation request — ${cleanText(v.service, 80)}`, message: cleanText(`${v.details}\n\nPreferred date: ${v.preferredDate || "-"}\nBudget: ${v.budget || "-"}\nWhatsApp: ${v.whatsapp || "-"}`, 5000), source_ip_hash: hashIp(await clientIp()) });
   if (failed) return failed;
   const staff = staffInbox("booking");
-  if (staff) await sendEmail({ to: staff, replyTo: v.email, subject: `Studio quote request: ${v.service}`, text: `From: ${v.name} <${v.email}>\n\n${v.details}` });
+  if (staff) await deliver("adminAlert", staff, { subject: `Studio quote request: ${v.service}`, fields: [["From", `${v.name} <${v.email}>`]], body: v.details }, { replyTo: v.email });
   return { ok: true, message: "Quotation request received. We'll reply with availability and pricing." };
 }
 
@@ -118,7 +133,7 @@ export async function subscribeNewsletter(input: unknown): Promise<ActionResult>
   if (failed && failed.message !== "duplicate") return failed;
   if (!failed) {
     const link = absoluteUrl(`/api/newsletter/confirm?token=${token}`);
-    const mail = await sendEmail({ to: v.email, subject: "Confirm your subscription — FIXERR MUSIC", text: `Confirm your subscription to FIXERR MUSIC updates:\n${link}\n\nIf you didn't request this, ignore this email.` });
+    const mail = await deliver("newsletterConfirm", v.email, { confirmUrl: link });
     // Don't tell a new subscriber to check their inbox when no email went out.
     if (!mail.sent) return { ok: false, message: "We couldn't send the confirmation email right now. Please try again later." };
   }
@@ -134,7 +149,14 @@ export async function enterGiveaway(input: unknown): Promise<ActionResult> {
   if (!parsed.success) return { ok: false, message: "Please correct the highlighted fields.", fieldErrors: zodFieldErrors(parsed.error) };
   const v = parsed.data;
   if (v.website) return SPAM_OK;
-  const g = (await getGiveaways()).find((x) => x.slug === v.giveawaySlug);
+  let giveaways;
+  try {
+    giveaways = await getGiveaways();
+  } catch (e) {
+    if (e instanceof ContentUnavailableError) return UNAVAILABLE;
+    throw e;
+  }
+  const g = giveaways.find((x) => x.slug === v.giveawaySlug);
   if (!g || giveawayState(g) !== "open") return { ok: false, message: "This giveaway is not open for entries." };
   const user = await getCurrentUser();
   if (g.membersOnly && !user) return { ok: false, message: "This giveaway is for fan club members. Please log in." };

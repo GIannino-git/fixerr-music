@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { checkoutSchema } from "@/lib/validation/schemas";
 import { zodFieldErrors, type ActionResult } from "@/lib/action-result";
 import { rateLimit } from "@/lib/security/request";
-import { getBeatLicenses, getBeats, getProducts } from "@/lib/content/repo";
+import { getBeatLicenses, getBeats, getProducts, ContentUnavailableError } from "@/lib/content/repo";
 import { getSiteSettings } from "@/lib/settings";
 import { priceCart } from "@/lib/cart-pricing";
 import { convertCents, type DiscountCode } from "@/lib/pricing";
@@ -12,7 +12,8 @@ import { activeProvider } from "@/lib/payments";
 import { createSupabaseServiceClient } from "@/lib/supabase/admin";
 import { insertRow, StorageUnavailableError } from "@/lib/store/submissions";
 import { getCurrentUser } from "@/lib/auth";
-import { sendEmail } from "@/lib/email";
+import { deliver } from "@/lib/email";
+import { log } from "@/lib/log";
 import { contentSource } from "@/lib/env";
 import { cleanText } from "@/lib/security/sanitize";
 
@@ -45,7 +46,14 @@ export async function placeOrder(input: unknown): Promise<ActionResult<OrderResu
   const v = parsed.data;
   if (v.website) return { ok: false, message: "Unable to process order." };
 
-  const [products, beats, licenses, user, discount] = await Promise.all([getProducts(), getBeats(), getBeatLicenses(), getCurrentUser(), findDiscount(v.discountCode)]);
+  let catalogue;
+  try {
+    catalogue = await Promise.all([getProducts(), getBeats(), getBeatLicenses(), getCurrentUser(), findDiscount(v.discountCode)]);
+  } catch (e) {
+    if (e instanceof ContentUnavailableError) return { ok: false, message: "Checkout is temporarily unavailable. Please try again later." };
+    throw e;
+  }
+  const [products, beats, licenses, user, discount] = catalogue;
   const lines = v.lines.filter((l) => (l.kind === "product" ? settings.features.shop : settings.features.beats));
   const priced = priceCart({ lines, products, beats, licenses, fulfillment: v.fulfillment, settings, discount });
   if (v.discountCode && !discount) priced.errors.push("Discount code not recognised");
@@ -90,7 +98,7 @@ export async function placeOrder(input: unknown): Promise<ActionResult<OrderResu
         : /^price_mismatch/.test(m) ? "Prices or delivery costs have changed. Please refresh the page and check your order again."
         : /^discount_(invalid|exhausted)/.test(m) ? "That discount code is no longer valid."
         : "We couldn't place your order. Please try again.";
-      console.error("[checkout] create_order failed", { code: error.code, reason: m.split(":")[0] });
+      log.error("checkout", "create_order_failed", { code: error.code, reason: m.split(":")[0] });
       return { ok: false, message: msg };
     }
   } else {
@@ -105,11 +113,12 @@ export async function placeOrder(input: unknown): Promise<ActionResult<OrderResu
   const provider = activeProvider(settings.features.livePayments);
   const payment = await provider.createPayment({ id: number, number, totalCents, currency: v.currency, email: v.email });
   const totalLabel = v.currency === "XCG" ? `XCG ${(totalCents / 100).toFixed(2)}` : `USD ${(totalCents / 100).toFixed(2)}`;
-  const email = await sendEmail({
-    to: v.email,
-    subject: `Order ${number} received — FIXERR MUSIC`,
-    text: `Thank you for your order ${number}.\n\n${priced.items.map((i) => `${i.quantity} × ${i.name}${i.variantName ? ` (${i.variantName})` : ""}`).join("\n")}\n\nTotal: ${totalLabel}\n\n${payment.type === "instructions" ? payment.instructions : "Complete your payment using the link provided at checkout."}`,
-  });
+  const email = await deliver("orderReceived", v.email, {
+    orderNumber: number,
+    items: priced.items.map((i) => ({ quantity: i.quantity, name: i.name, variantName: i.variantName ?? null })),
+    totalLabel,
+    paymentInstructions: payment.type === "instructions" ? payment.instructions : null,
+  }, { idempotencyKey: `order-received-${number}` });
   return {
     ok: true,
     message: "Order placed.",

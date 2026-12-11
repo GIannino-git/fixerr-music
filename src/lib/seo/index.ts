@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { siteUrl } from "@/config/site";
+import { log } from "@/lib/log";
 import type { Release } from "@/lib/content/types";
 
 /**
@@ -18,7 +19,7 @@ let warnedRefused = false;
 export function warnIfSiteUrlMissing(): void {
   if (!siteUrlIsFallback || process.env.NODE_ENV !== "production" || warnedMissing) return;
   warnedMissing = true;
-  console.warn(`[seo] NEXT_PUBLIC_SITE_URL is not set; absolute URLs fall back to ${siteUrl}. Set it for every deployment.`);
+  log.warn("seo", "site_url_missing", { fallback: siteUrl, fix: "Set NEXT_PUBLIC_SITE_URL for every deployment." });
 }
 
 /**
@@ -32,7 +33,7 @@ export function indexingAllowed(): boolean {
   if (siteUrlIsFallback) {
     if (!warnedRefused) {
       warnedRefused = true;
-      console.error("[seo] ALLOW_INDEXING=true but NEXT_PUBLIC_SITE_URL is not set: indexing stays OFF (noindex, Disallow: /). Set the site URL and rebuild.");
+      log.error("seo", "indexing_refused_site_url_missing", { fix: "Set NEXT_PUBLIC_SITE_URL and rebuild; indexing stays off (noindex, Disallow: /)." });
     }
     return false;
   }

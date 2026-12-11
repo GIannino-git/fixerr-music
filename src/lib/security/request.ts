@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { createHash } from "node:crypto";
 import { rateLimitMemory } from "./rate-limit";
 import { createSupabaseServiceClient } from "@/lib/supabase/admin";
+import { log } from "@/lib/log";
 
 const isProduction = process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production";
 
@@ -42,7 +43,7 @@ async function hit(key: string, limit: number, windowSec: number): Promise<boole
     if (svc) {
       const { data, error } = await svc.rpc("rate_limit_hit", { p_key: key, p_limit: limit, p_window_seconds: windowSec });
       if (!error) return Boolean(data);
-      console.error("[rate-limit] database backend failed; using memory fallback", { code: error.code });
+      log.error("rate_limit", "database_backend_failed_using_memory", { code: error.code });
     }
   }
   return rateLimitMemory(key, limit, windowSec * 1000).ok;

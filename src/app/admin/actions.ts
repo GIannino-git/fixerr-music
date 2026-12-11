@@ -15,10 +15,11 @@ import { hasRecentMfa } from "@/lib/security/session";
 import { settingRule } from "@/lib/admin/settings-schema";
 import { cleanText } from "@/lib/security/sanitize";
 import { youtubeId } from "@/lib/utils";
+import { log } from "@/lib/log";
 
 /** SEC-12: log database details server-side; show staff a generic message. */
 function dbFailure(scope: string, error: { code?: string; message?: string }): AdminState {
-  console.error(`[${scope}] database error`, { code: error.code, message: error.message });
+  log.error(scope, "database_error", { code: error.code });
   return { ok: false, message: error.code === "42501" ? "Permission denied by database policy." : "The change could not be saved." };
 }
 
@@ -127,7 +128,7 @@ export async function changeOrderStatus(orderNumber: string, _prev: AdminState, 
   // set_order_payment_status / set_order_status handle side effects atomically (exclusive beats, stock release on cancel).
   const { error } = await supabase!.rpc("staff_set_order_status", { p_number: orderNumber, p_status: status.data, p_tracking: tracking || null });
   if (error) {
-    console.error("[admin] staff_set_order_status failed", { code: error.code });
+    log.error("admin", "staff_set_order_status_failed", { code: error.code });
     return { ok: false, message: "The order could not be updated." };
   }
   await audit({ actorId: user.id, action: "order.status", entity: "orders", entityId: orderNumber, details: { status: status.data } });
@@ -198,7 +199,7 @@ async function changeStaffRole(mode: "grant" | "revoke", userId: string, formDat
   const rpc = mode === "grant" ? "assign_role" : "revoke_role";
   const { error } = await supabase.rpc(rpc, { p_user_id: parsed.data.userId, p_role_key: parsed.data.role });
   if (error) {
-    console.error(`[admin] ${rpc} failed`, { code: error.code, message: error.message });
+    log.error("admin", `${rpc}_failed`, { code: error.code });
     if (/last_super_admin/i.test(error.message)) return { ok: false, message: "The last active Super Administrator cannot be removed." };
     return { ok: false, message: "The role change was refused." };
   }
@@ -237,7 +238,7 @@ export async function saveSetting(key: string, _prev: AdminState, formData: Form
   }
   const { error } = await supabase.from("website_settings").upsert({ key, value, updated_by: actor.id });
   if (error) {
-    console.error("[admin] saveSetting failed", { key, code: error.code });
+    log.error("admin", "save_setting_failed", { setting: key, code: error.code });
     return { ok: false, message: "The setting could not be saved." };
   }
   await audit({ actorId: actor.id, action: "settings.update", entity: "website_settings", entityId: key });

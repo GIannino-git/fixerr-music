@@ -180,3 +180,83 @@ erDiagram
     text visitor_hash }
   RATE_LIMITS { text key PK }
 ```
+
+## Phase C additions (migrations 20261212000100–000700)
+
+`deleted_at` (soft delete) was added to releases, tracks, videos, events, services, products, product_variants, sponsors, collaborations, exclusive_content, media_assets, pages, page_sections, membership_benefits, beat_prices, discount_codes and beats. It is not repeated in every diagram.
+
+```mermaid
+erDiagram
+  PROFILES ||--o{ PAGES : "published_by"
+  PAGES ||--o{ PAGE_SECTIONS : composed
+  PROFILES ||--o{ CONTENT_REVISIONS : "created_by"
+  PAGES ||..o{ CONTENT_REVISIONS : "entity = pages (no FK)"
+  PAGE_SECTIONS ||..o{ CONTENT_REVISIONS : "entity = page_sections (no FK)"
+  NAVIGATION_ITEMS ||..o{ CONTENT_REVISIONS : "entity = navigation_items (no FK)"
+  WEBSITE_SETTINGS ||..o{ CONTENT_REVISIONS : "entity = website_settings, CMS keys (no FK)"
+  PROFILES ||--o{ SUBSCRIPTION_REQUESTS : requests
+  PROFILES ||--o{ SUBSCRIPTION_REQUESTS : "decided_by"
+  MEMBERSHIP_PLANS ||--o{ SUBSCRIPTION_REQUESTS : "for plan"
+  SUBSCRIPTIONS ||--o| SUBSCRIPTION_REQUESTS : "fulfils"
+  SUBSCRIPTIONS ||--o{ PAYMENTS : "manual.received"
+  PAGES { uuid id PK
+    text slug "unique where deleted_at is null"
+    text status "draft | published"
+    timestamptz publish_at "embargo"
+    timestamptz published_at
+    jsonb published_snapshot "what visitors see"
+    uuid published_by FK
+    timestamptz deleted_at }
+  CONTENT_REVISIONS { uuid id PK
+    text entity
+    text entity_id "uuid or settings key"
+    int version "unique per entity + entity_id; last 50 kept"
+    jsonb snapshot
+    uuid created_by FK
+    text note }
+  SUBSCRIPTION_REQUESTS { uuid id PK
+    uuid user_id FK
+    uuid plan_id FK
+    text status "pending | approved | rejected"
+    uuid decided_by FK
+    uuid subscription_id FK }
+  EMAIL_DELIVERIES { uuid id PK
+    text template
+    text to_hash "sha256(lower(email))"
+    text to_masked
+    text status "queued | sent | failed | bounced | suppressed"
+    int attempts
+    timestamptz next_attempt_at
+    text related_entity "no FK"
+    text related_id
+    text idempotency_key "unique" }
+  APP_ERRORS { bigint id PK
+    text level
+    text scope
+    text code
+    text message "redacted"
+    text request_id
+    text user_id_hash }
+  MEDIA_ASSETS { uuid id PK
+    text title
+    text_array tags
+    int width
+    int height
+    text thumbnail_path
+    text checksum_sha256
+    timestamptz replaced_at
+    tsvector search "generated, GIN"
+    timestamptz deleted_at }
+  ORDERS { uuid id PK
+    uuid client_request_id "unique where not null" }
+  PAYMENTS { uuid id PK
+    text provider "unique with provider_event_id"
+    text provider_event_id }
+  NEWSLETTER_SUBSCRIBERS { uuid id PK
+    text confirm_token "legacy, nullable"
+    text confirm_token_hash "unique"
+    text unsubscribe_token_hash "unique"
+    timestamptz unsubscribed_at }
+  USER_PREFERENCES { uuid user_id PK
+    bool email_membership_updates }
+```

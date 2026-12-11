@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["iad1"],
+  "crons": [
+    { "path": "/api/cron/email-retry", "schedule": "*/15 * * * *" },
+    { "path": "/api/cron/expire-orders", "schedule": "0 9 * * *" }
+  ]
+}

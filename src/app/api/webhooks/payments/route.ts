@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { verifyHmacSignature } from "@/lib/security/webhook";
 import { createSupabaseServiceClient } from "@/lib/supabase/admin";
+import { log } from "@/lib/log";
 
 /**
  * Generic payment webhook. Each provider adapter must map its own signature
@@ -46,7 +47,7 @@ export async function POST(req: NextRequest) {
     p_raw: JSON.parse(raw),
   });
   if (error) {
-    console.error("[webhook] set_order_payment_status failed", { code: error.code });
+    log.error("webhook", "set_order_payment_status_failed", { code: error.code });
     return NextResponse.json({ error: "processing_failed" }, { status: 500 }); // nothing was committed; the provider retries
   }
   return NextResponse.json(data, { status: 200 });

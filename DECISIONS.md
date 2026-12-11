@@ -60,3 +60,56 @@ These were proposed by the database-architect and integrated by the lead. They a
 4. Financial records are kept for 10 years. **Assumption:** the Curaçao retention period has not been checked; an accountant must confirm it.
 5. Storage buckets are capped at 50 MiB locally. Production limits for WAV and video are not decided yet.
 6. The membership plan field `approved` cannot be edited in the admin form (separation of duties). For now, approval is a database change by a Super Administrator until an approval screen exists.
+
+## D-009: Keep supabase-js with RLS; no Prisma, no Redis (2026-12-11)
+
+- **Context:** the owner's backend brief prefers Prisma and Redis "where compatible".
+- **Decision:**
+  - Keep supabase-js, row-level security and SQL functions as the data layer, and add generated types (`supabase gen types`).
+  - Do not add Prisma.
+  - Do not add Redis. Rate limits, the email retry queue and scheduled jobs live in Postgres; caching uses Next `unstable_cache` with tags.
+- **Why:**
+  - Prisma connects as one privileged database role, which would bypass RLS, the main access-control layer (D-001, D-006).
+  - Money-critical logic is already atomic SQL.
+  - Redis adds cost and another service with no measured need at this traffic level.
+- **Revisit:** if Supabase metrics show rate-limit write contention, or if a public API is approved.
+
+## D-010: Logging and error monitoring without new dependencies (2026-12-11)
+
+- **Decision:**
+  - JSON-line logger with key-based redaction and a request ID (`src/lib/log.ts`).
+  - Server errors also go to an `app_errors` table, kept 90 days, readable with `security.view`.
+  - Liveness and token-protected readiness at `/api/health`.
+  - Sentry is deferred: it adds a dependency and a data processor, so it needs owner approval.
+
+## D-011: Payments stay manual until a Curaçao provider is contracted (2026-12-11)
+
+- **Evidence:**
+  - Stripe does not support Curaçao businesses (VERIFIED; docs/research/PROVIDER_RESEARCH_2026-12.md).
+  - Hucor already uses Sentoo online payments (internal record, August 2026).
+- **Decision:**
+  - Bank transfer or pickup remains the only active method, and `livePayments` stays off.
+  - The provider interface is extended (verify webhook, parse events, refund, status).
+  - A Sentoo adapter is built only after Sentoo confirms its webhook signature scheme, refund API and settlement currency in writing. No placeholder adapter will pretend to work.
+
+## D-012: CMS with draft, publish and revisions on existing tables (2026-12-11)
+
+- **Decision:**
+  - The `pages`, `page_sections` and `navigation_items` tables become the source of truth for editable pages, navigation and FAQ.
+  - Site-wide copy (announcements, footer, media slots) stays in `website_settings` keys.
+  - Every change creates a `content_revisions` row (last 50 kept). Drafts are previewed with Next draft mode and published explicitly.
+- **Defaults (owner may change):**
+  - Soft-deleted content is purged after 90 days.
+
+## D-013: Lead defaults for owner decisions (2026-12-11)
+
+The defaults in docs/IMPLEMENTATION_PLAN.md section 3 apply until the owner changes them:
+- account deletion anonymises immediately;
+- email verification is required for digital orders, membership and giveaways;
+- unpaid bank-transfer orders are cancelled after 7 days;
+- Google sign-in is built but off, and Apple sign-in is not built;
+- no CAPTCHA;
+- maintenance mode needs `settings.manage`;
+- the admin shows the owner's role names, while role keys stay unchanged.
+
+All of these are reversible.

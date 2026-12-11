@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import type { NextRequest, NextResponse } from "next/server";
+import { authCookieOptions } from "./cookie-options";
 
 /**
  * Refreshes the Supabase auth session on each request (runs in proxy.ts).
@@ -13,6 +14,7 @@ export async function refreshSupabaseSession(request: NextRequest, makeResponse:
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return response;
   const supabase = createServerClient(url, key, {
+    cookieOptions: authCookieOptions,
     cookies: {
       getAll() {
         return request.cookies.getAll();

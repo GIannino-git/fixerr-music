@@ -42,13 +42,18 @@ Targets (proposed, owner to confirm): **RPO** 24 hours without PITR (minutes wit
 
 ## 4. Production migration rule (approval + backup first)
 
-No production migration runs without **all** of the following:
+**Prerequisite:** the migration was reviewed (senior-code-reviewer or lead), applied with `npx supabase db reset` locally, and `supabase/tests/rls_test.sql` and `supabase/tests/phase_c_test.sql` passed. Real output is attached to the change record.
 
-1. The migration was reviewed (senior-code-reviewer or lead), applied with `supabase db reset` locally, and `rls_test.sql` passed. Real output is attached to the change record.
-2. **Written owner approval** for that specific migration and time window.
-3. A **fresh backup** taken immediately before (`pg_dump` as in section 2, plus a confirmed Supabase backup or PITR timestamp). Write down the backup ID.
-4. It is applied with `supabase db push` by the designated operator. The seed is **never** pushed.
-5. Post-checks: run the smoke queries, confirm `select count(*) from pg_policies` against the expected count, and that the app health endpoint is green.
+> **Warning (Supabase CLI 3.x):** `supabase db push` targets the **local** database unless `--remote` is passed. CLI 3.6.0 help says: "Local by default. Pass --remote for the linked project." A push without `--remote` does not change production, but it can look as if it succeeded.
+
+Then, in this order, with no step skipped:
+
+1. **Back up first.** Take a fresh backup immediately before: `pg_dump` as in section 2, plus a confirmed Supabase backup or PITR timestamp. Write down the backup ID.
+2. **Dry run.** Run `npx supabase db push --remote --dry-run` and review the output. Only the expected migration files may be listed, and the seed is never part of a push.
+3. **Owner approval.** Get **written owner approval** for that specific migration list and time window, with the dry-run output attached.
+4. **Apply.** The designated operator runs `npx supabase db push --remote`.
+
+Afterwards, run the post-checks: the smoke queries, `select count(*) from pg_policies` against the expected count, and a green app health endpoint.
 
 ## 5. Rollback approach (forward-only migrations)
 

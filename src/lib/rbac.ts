@@ -1,7 +1,8 @@
 /**
  * Role and permission matrix. Source of truth: docs/ROLE_PERMISSION_MATRIX.md.
  * The database seeds the same matrix (supabase/migrations) and enforces it through
- * public.has_permission() in RLS. tests/unit/rbac-matrix.test.ts keeps the two in sync.
+ * public.has_permission() in RLS. tests/integration/role-matrix.test.ts keeps the two in sync
+ * (it compares my_permissions() over HTTP with this file for every role).
  */
 
 export const staffRoles = ["super_admin", "admin", "content_manager", "booking_manager", "store_manager", "finance_manager"] as const;
@@ -12,15 +13,16 @@ export type StaffRole = (typeof staffRoles)[number];
 export type MemberRole = (typeof memberRoles)[number];
 export type Role = (typeof roles)[number];
 
+/** Display names chosen by the owner (IMPLEMENTATION_PLAN §3 #12). Role keys are unchanged. */
 export const roleLabels: Record<Role, string> = {
-  super_admin: "Super Administrator",
+  super_admin: "Super Admin",
   admin: "Administrator",
-  content_manager: "Content Manager",
-  booking_manager: "Booking Manager",
-  store_manager: "Store Manager",
-  finance_manager: "Finance Manager",
-  registered_user: "Registered User",
-  vip_member: "VIP Member",
+  booking_manager: "Manager (Bookings)",
+  store_manager: "Manager (Store)",
+  finance_manager: "Manager (Finance)",
+  content_manager: "Editor",
+  vip_member: "Member (VIP)",
+  registered_user: "Member",
 };
 
 export const permissions = [

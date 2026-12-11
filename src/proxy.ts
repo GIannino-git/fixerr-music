@@ -23,18 +23,27 @@ function buildCsp(nonce: string): string {
   ].join("; ");
 }
 
+/** Accept an upstream request ID only when it is short and plain; otherwise mint one. */
+function requestIdFor(request: NextRequest): string {
+  const incoming = request.headers.get("x-request-id");
+  return incoming && /^[A-Za-z0-9._:-]{8,128}$/.test(incoming) ? incoming : crypto.randomUUID();
+}
+
 export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const csp = buildCsp(nonce);
+  const requestId = requestIdFor(request);
   // Built from the current request each time, so refreshed auth cookies are forwarded too.
   const passThrough = () => {
     const requestHeaders = new Headers(request.headers);
+    requestHeaders.set("x-request-id", requestId);
     requestHeaders.set("x-nonce", nonce);
     requestHeaders.set("Content-Security-Policy", csp);
     return NextResponse.next({ request: { headers: requestHeaders } });
   };
   const response = await refreshSupabaseSession(request, passThrough);
   response.headers.set("Content-Security-Policy", csp);
+  response.headers.set("x-request-id", requestId);
 
   // Never cache authenticated/admin areas in shared caches.
   if (request.nextUrl.pathname.startsWith("/admin") || request.nextUrl.pathname.startsWith("/account")) {
@@ -44,6 +53,8 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
+// /api/** (including /api/health and webhooks) is excluded below: route handlers set their
+// own x-request-id through withRoute(), and no proxy or maintenance logic may block them.
 export const config = {
   matcher: [
     {

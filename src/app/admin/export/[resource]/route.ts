@@ -4,6 +4,7 @@ import { getResource } from "@/lib/admin/resources";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { csvCell } from "@/lib/security/sanitize";
 import { audit } from "@/lib/audit";
+import { log } from "@/lib/log";
 
 /** Resources that may be exported, and the columns included (no free-text bodies, no IP data). */
 const exportColumns: Record<string, string[]> = {
@@ -29,7 +30,7 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ resource: 
   if (!supabase) return NextResponse.json({ error: "not_configured" }, { status: 503 });
   const { data, error } = await supabase.from(def.table).select(columns.join(",")).order("created_at", { ascending: false }).limit(MAX_ROWS);
   if (error) {
-    console.error("[export] query failed", { resource, code: error.code });
+    log.error("export", "query_failed", { resource, code: error.code });
     return NextResponse.json({ error: "export_failed" }, { status: 500 });
   }
   const rows = (data ?? []) as unknown as Record<string, unknown>[];

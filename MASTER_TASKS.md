@@ -56,3 +56,21 @@ The owner's brief "FULL WEBSITE AUDIT, REMEDIATION & PRODUCTION CERTIFICATION" (
 
 - Unit tests for `src/lib/admin/media-rules.ts` (allow-lists, size limit, path never derived from the file name) and `src/lib/content/placeholder.ts`.
 - HTTP tests: `/admin/export/[resource]` (401/403/404/503, formula-injection escaping) and `saveSetting` partial-object merge.
+
+## Phase C: full-stack backend brief (started 2026-12-11)
+
+Plan: docs/IMPLEMENTATION_PLAN.md. Checkpoint: branch `claude/checkpoint-pre-master-backend`.
+
+| ID | Work package | Owner | Status |
+|---|---|---|---|
+| C0 | Phase 1 analysis: gap analysis, dead-UI inventory, provider research (docs/research/PROVIDER_RESEARCH_2026-12.md) | lead + Plan/Explore/research agents | done |
+| C1 | WP1 database: email log, error log, revisions, soft delete, CMS publish, settings keys, media metadata, newsletter tokens, idempotent orders, RPCs, tests, types | database-architect | doing |
+| C2 | WP2a backend foundations: logger, errors, response/query helpers, env validation, instrumentation, health, file signatures, email templates, honest content errors | backend-engineer | doing |
+| C3 | WP6 CI, cron config, deployment docs | devops-engineer | doing |
+| C4 | WP2b DB-backed backend: delivery log and retry, crons, account self-service, notifications, payment interface, cached public reads, maintenance gate | backend-engineer | queued (after C1, C2) |
+| C5 | WP3 admin: CMS, system page, messages, subscriptions, media library, refunds, giveaways | admin-dashboard-engineer | queued (after C4) |
+| C6 | WP4 frontend integration: placeholders, account pages, membership flow, states, events | frontend-integration-engineer | queued (after C4) |
+| C7 | WP5 tests for all new contracts | qa-engineer | queued (with each WP) |
+| C8 | WP7 documentation set (README … PRODUCTION_CHECKLIST) | technical-writer | queued |
+| C9 | Independent final audit; Critical and High fixed | senior-code-reviewer, security-engineer | queued |
+

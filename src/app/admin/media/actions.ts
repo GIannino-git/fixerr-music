@@ -7,6 +7,8 @@ import { assertPermission } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { objectPath, validateUpload } from "@/lib/admin/media-rules";
 import { audit } from "@/lib/audit";
+import { log } from "@/lib/log";
+import { signatureMatches, sniffStorageObject } from "@/lib/security/file-signature";
 
 type Ticket = { ok: true; bucket: string; path: string; token: string } | { ok: false; error: string };
 
@@ -23,7 +25,7 @@ export async function requestUpload(input: { bucket: string; mime: string; size:
   const path = objectPath(parsed.data.mime, randomUUID());
   const { data, error } = await supabase.storage.from(rule.bucket).createSignedUploadUrl(path);
   if (error || !data) {
-    console.error("[media] signed upload failed", { bucket: rule.bucket, message: error?.message });
+    log.error("media", "signed_upload_failed", { bucket: rule.bucket });
     return { ok: false, error: "Upload could not be started." };
   }
   return { ok: true, bucket: rule.bucket, path, token: data.token };
@@ -60,13 +62,20 @@ export async function registerUpload(input: z.input<typeof registerSchema>): Pro
     await supabase.storage.from(bucket).remove([path]); // reject what Storage accepted but we do not allow
     return { ok: false, message: rule.error };
   }
+  // The declared type comes from the browser; check the file's actual first bytes.
+  const sniff = await sniffStorageObject(bucket, path);
+  if (!sniff.ok || !signatureMatches(meta.mimetype, sniff.detectedMime)) {
+    await supabase.storage.from(bucket).remove([path]);
+    log.warn("media", "signature_mismatch", { bucket, declared: meta.mimetype, detected: sniff.detectedMime });
+    return { ok: false, message: "The file's contents don't match its type. Upload a genuine image, audio, video or PDF file." };
+  }
   const { error } = await supabase.from("media_assets").insert({
     bucket, path, mime_type: meta.mimetype, size_bytes: meta.size,
     alt_text: parsed.data.altText || null, credit: parsed.data.credit || null,
     depicts_people: parsed.data.depictsPeople, rights_status: "pending", uploaded_by: actor.id,
   });
   if (error) {
-    console.error("[media] register failed", { code: error.code });
+    log.error("media", "register_failed", { code: error.code });
     return { ok: false, message: "The file uploaded, but it could not be added to the library." };
   }
   await audit({ actorId: actor.id, action: "media.uploaded", entity: "media_assets", entityId: `${bucket}/${path}`, details: { size: meta.size, mime: meta.mimetype } });

@@ -17,7 +17,7 @@ You are the **backend-engineer** for the FIXERR MUSIC website (Next.js 16 App Ro
 - Unconfigured integrations stay disabled and report the missing variable names. Never show success for a failed or unimplemented operation.
 
 ## Scope of work
-Owns `src/app/actions/**`, `src/app/api/**`, `src/app/admin/actions.ts`, `src/lib/**` except `src/lib/i18n/dictionaries/**`. Database schema changes go through database-architect.
+Owns `src/app/actions/**`, `src/app/api/**`, `src/app/admin/actions.ts`, `src/app/admin/staff-actions.ts`, `src/app/admin/export/**`, `src/app/admin/media/actions.ts` and `src/lib/**` except `src/lib/i18n/dictionaries/**`, `src/lib/admin/**` (admin-dashboard-engineer) and `src/lib/seo/**` (seo-performance-specialist). Database schema changes go through database-architect.
 
 ## Tool permissions
 May edit files inside its ownership area only. You cannot spawn other agents.

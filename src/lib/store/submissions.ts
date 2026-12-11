@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { createSupabaseServiceClient } from "@/lib/supabase/admin";
 import { memoryStoreAllowed } from "@/lib/env";
+import { log } from "@/lib/log";
 
 /**
  * Persistence for public form submissions. Inserts go through the service
@@ -26,7 +27,7 @@ export async function insertRow(table: string, row: Record<string, unknown>): Pr
     if (error) {
       // 23505 = unique violation (e.g. duplicate giveaway entry / newsletter)
       if (error.code === "23505") throw Object.assign(new Error("duplicate"), { code: "duplicate" });
-      console.error(`[store:${table}]`, error.message);
+      log.error("store", "insert_failed", { table, code: error.code, message: error.message });
       throw new Error("insert_failed");
     }
     return { id: data.id as string };

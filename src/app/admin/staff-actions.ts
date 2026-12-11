@@ -8,7 +8,8 @@ import { canGrant, roleLabels, staffRoles } from "@/lib/rbac";
 import { hasRecentMfa } from "@/lib/security/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseServiceClient } from "@/lib/supabase/admin";
-import { sendEmail } from "@/lib/email";
+import { deliver } from "@/lib/email";
+import { log } from "@/lib/log";
 import { siteUrl } from "@/config/site";
 import type { AdminState } from "./actions";
 
@@ -36,7 +37,7 @@ export async function setAccountStatus(userId: string, _prev: AdminState, formDa
   if (!supabase) return { ok: false, message: "Database not configured" };
   const { error } = await supabase.rpc("set_account_status", { p_user_id: parsed.data.userId, p_status: parsed.data.status, p_reason: parsed.data.reason });
   if (error) {
-    console.error("[admin] set_account_status failed", { code: error.code, message: error.message });
+    log.error("admin", "set_account_status_failed", { code: error.code });
     if (/last_super_admin/i.test(error.message)) return { ok: false, message: "The last active Super Administrator cannot be suspended." };
     return { ok: false, message: "The account status could not be changed." };
   }
@@ -45,7 +46,7 @@ export async function setAccountStatus(userId: string, _prev: AdminState, formDa
   if (svc) {
     const { error: banError } = await svc.auth.admin.updateUserById(parsed.data.userId, { ban_duration: parsed.data.status === "suspended" ? "876000h" : "none" });
     if (banError) {
-      console.error("[admin] auth ban update failed", { status: banError.status });
+      log.error("admin", "auth_ban_update_failed", { status: banError.status });
       revalidatePath(`/admin/users/${parsed.data.userId}`);
       return { ok: false, message: "Status saved, but existing sign-ins could not be ended. The database still blocks the account. Ask an administrator to check the logs." };
     }
@@ -79,15 +80,11 @@ export async function createStaffInvitation(_prev: AdminState, formData: FormDat
   const expiresAt = new Date(Date.now() + 72 * 3600_000).toISOString();
   const { error } = await supabase.rpc("create_staff_invitation", { p_email: parsed.data.email, p_role_key: parsed.data.role, p_token_hash: tokenHash, p_expires_at: expiresAt });
   if (error) {
-    console.error("[admin] create_staff_invitation failed", { code: error.code, message: error.message });
+    log.error("admin", "create_staff_invitation_failed", { code: error.code });
     return { ok: false, message: error.code === "23505" ? "An unaccepted invitation for this email and role already exists (it may have expired). Revoke it first, then invite again." : "The invitation could not be created." };
   }
   const link = `${siteUrl}/invite?token=${token}`;
-  const mail = await sendEmail({
-    to: parsed.data.email,
-    subject: "Your FIXERR MUSIC staff invitation",
-    text: `You have been invited to the FIXERR MUSIC admin portal as ${roleLabels[parsed.data.role]}.\n\n1. Create an account (or sign in) with this email address: ${parsed.data.email}\n2. Set up two-factor authentication under Account → Security\n3. Open this link within 72 hours to accept:\n${link}\n\nIf you did not expect this, ignore this email.`,
-  });
+  const mail = await deliver("staffInvitation", parsed.data.email, { roleLabel: roleLabels[parsed.data.role], email: parsed.data.email, acceptUrl: link, expiresInHours: 72 });
   revalidatePath("/admin/invitations");
   if (!mail.sent) {
     // Not a success: the invitation exists but nobody has been told. Show the link once, so it can be passed on securely.
@@ -105,7 +102,7 @@ export async function revokeStaffInvitation(invitationId: string, prev: AdminSta
   if (!supabase) return { ok: false, message: "Database not configured" };
   const { error } = await supabase.rpc("revoke_staff_invitation", { p_invitation_id: invitationId });
   if (error) {
-    console.error("[admin] revoke_staff_invitation failed", { code: error.code });
+    log.error("admin", "revoke_staff_invitation_failed", { code: error.code });
     return { ok: false, message: "The invitation could not be revoked." };
   }
   revalidatePath("/admin/invitations");

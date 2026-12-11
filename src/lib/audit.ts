@@ -1,6 +1,7 @@
 import "server-only";
 import { createSupabaseServiceClient } from "@/lib/supabase/admin";
 import { clientIp, hashIp } from "@/lib/security/request";
+import { log } from "@/lib/log";
 
 /** Append-only audit log (no update/delete policies exist on audit_logs). */
 /** Returns true when the entry was written. */
@@ -18,7 +19,7 @@ export async function audit(entry: { actorId: string | null; action: string; ent
     p_ip_hash: hashIp(ip),
   });
   if (error) {
-    console.error("[audit] write failed", { code: error.code, action: entry.action });
+    log.error("audit", "write_failed", { code: error.code, action: entry.action });
     return false;
   }
   return true;

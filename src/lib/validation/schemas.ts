@@ -117,11 +117,11 @@ export const checkoutSchema = z.object({
 });
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
 
-export const loginSchema = z.object({ email, password: z.string().min(1, "Enter your password").max(200) });
+export const loginSchema = z.object({ email, password: z.string().min(1, "Enter your password").max(72, "Use 72 characters or fewer.") });
 const strongPassword = z
   .string()
   .min(12, "Use at least 12 characters")
-  .max(200)
+  .max(72, "Use 72 characters or fewer.")
   .regex(/[a-z]/, "Add a lowercase letter")
   .regex(/[A-Z]/, "Add an uppercase letter")
   .regex(/[0-9]/, "Add a number");

@@ -3,6 +3,7 @@ import { getEvents, getProducts, getReleases } from "@/lib/content/repo";
 import { getSiteSettings } from "@/lib/settings";
 import { publicReleases } from "@/lib/music";
 import { absoluteUrl, warnIfSiteUrlMissing } from "@/lib/seo";
+import { ContentUnavailableError } from "@/lib/content/repo";
 
 // Generated per request so newly published content (Supabase) appears without a rebuild.
 export const dynamic = "force-dynamic";
@@ -14,7 +15,9 @@ export const dynamic = "force-dynamic";
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   warnIfSiteUrlMissing();
-  const [s, releases, events, products] = await Promise.all([getSiteSettings(), getReleases(), getEvents(), getProducts()]);
+  // If the content database is unavailable, still serve the static pages rather than failing the whole sitemap.
+  const orEmpty = <T,>(p: Promise<T[]>) => p.catch((e: unknown) => { if (e instanceof ContentUnavailableError) return [] as T[]; throw e; });
+  const [s, releases, events, products] = await Promise.all([getSiteSettings(), orEmpty(getReleases()), orEmpty(getEvents()), orEmpty(getProducts())]);
   const f = s.features;
   const staticPaths = ["/", "/about", "/contact", "/privacy", "/terms",
     ...(f.music ? ["/music"] : []), ...(f.videos ? ["/videos"] : []), ...(f.events ? ["/events"] : []), ...(f.studio ? ["/studio"] : []), ...(f.beats ? ["/beats"] : []),

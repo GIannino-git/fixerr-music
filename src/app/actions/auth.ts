@@ -12,6 +12,7 @@ import { rateLimit } from "@/lib/security/request";
 import { audit } from "@/lib/audit";
 import { siteUrl } from "@/config/site";
 import { z } from "zod";
+import { log } from "@/lib/log";
 
 const NOT_CONFIGURED = { message: "Accounts are not available yet (authentication is not configured).", ok: false as const };
 
@@ -46,7 +47,16 @@ export async function registerAction(input: unknown): Promise<ActionResult> {
     options: { data: { display_name: parsed.data.displayName }, emailRedirectTo: `${siteUrl}/auth/callback?next=/account` },
   });
   if (error && !/registered/i.test(error.message)) {
-    if (/password/i.test(error.message)) return { ok: false, message: error.message, fieldErrors: { password: error.message } };
+    // Fixed messages only: provider error text is never shown (it can change or leak details).
+    if (error.code === "weak_password" || /password/i.test(error.message)) {
+      const msg = "This password is not accepted. Choose a longer password that is not commonly used.";
+      return { ok: false, message: msg, fieldErrors: { password: msg } };
+    }
+    if (error.code === "over_email_send_rate_limit" || error.status === 429) {
+      return { ok: false, message: "Too many attempts. Please try again later." };
+    }
+    if (error.code === "signup_disabled") return { ok: false, message: "New registrations are currently closed." };
+    log.warn("auth", "sign_up_failed", { code: error.code, status: error.status });
     return { ok: false, message: "Registration failed. Please try again." };
   }
   // Same response whether or not the email already exists.
@@ -84,7 +94,7 @@ export async function updatePassword(input: unknown): Promise<ActionResult> {
   }
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) {
-    console.error("[auth] password update failed", { code: error.code });
+    log.error("auth", "password_update_failed", { code: error.code });
     return { ok: false, message: "The password could not be changed. Check that it meets the requirements and try again." };
   }
   await supabase.auth.signOut({ scope: "others" });

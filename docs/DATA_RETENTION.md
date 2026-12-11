@@ -18,6 +18,11 @@ Status: **proposed**, pending owner and accountant/legal confirmation. The legal
 | Rate limiting | rate_limits | 24 hours | delete |
 | Security logs | audit_logs, giveaway_audit, account_status_history, staff_invitations | 2 years (ASSUMPTION); longer if part of an incident | purge (section 3) |
 | Content and config | catalogue, pages, settings, translations | while in use | delete on request by the owner |
+| Soft-deleted content | rows with `deleted_at` set in releases, tracks, videos, events, services, products, product_variants, sponsors, collaborations, exclusive_content, media_assets, pages, page_sections, membership_benefits, beat_prices, discount_codes, beats | **90 days** after `deleted_at` (plan §3 #2) | hard delete via `purge_soft_deleted()`. Rows with commercial history are kept (see section 3) |
+| CMS revisions | content_revisions (pages, page_sections, navigation_items, CMS settings keys) | **last 50 revisions per item** (plan §3 #3) | pruned automatically by the revision trigger |
+| Application errors | app_errors (redacted message, hashed user id) | **90 days** (plan §3 #5) | delete via `purge_expired_logs()` |
+| Email delivery log | email_deliveries (masked address + sha256 hash, never the full address) | **12 months** (plan §3 #4) | delete via `purge_expired_logs()` |
+| Membership requests | subscription_requests | while the account exists; approved requests follow the subscription (financial class) | deleted with the account (cascade) |
 | Backups | pg_dump / Supabase backups | 35 daily + 12 monthly | rotate. Restores must re-apply later deletions |
 
 ## 2. Account deletion workflow
@@ -55,3 +60,16 @@ commit;
 ```
 
 Financial purges run only after the accountant confirms the period, and only with owner approval.
+
+### Phase C purge functions (service role, called by the server cron)
+
+These are SECURITY DEFINER functions executable **only by service_role**; each writes an `audit_logs` row with counts.
+
+| Function | Removes | Notes |
+| --- | --- | --- |
+| `purge_expired_logs()` | `app_errors` older than 90 days, `email_deliveries` older than 12 months | the only way to delete from these logs (app_errors is append-only; service_role has no DELETE on either) |
+| `purge_soft_deleted(p_older_than interval default '90 days')` | rows soft-deleted longer than the interval (minimum 1 day) | **kept:** products/variants/beats that appear in any order item, discount codes used by any order (financial history, and the stock ledger cascades from variants). Rows still referenced by a RESTRICT foreign key are skipped and counted. Returns `storage_objects` (bucket + path of purged media and thumbnails): the server must delete those files **through the Storage API**, because SQL must not delete storage files |
+| revision pruning | `content_revisions` beyond the last 50 per item | automatic in the trigger; no job needed |
+| `expire_unpaid_orders(p_days int default 7)` | not a purge: cancels unpaid **manual-provider** orders older than N days (stock and discount released) | returns order number, email (null if anonymised), name, user id and total so the server can notify the customer |
+
+Soft-deleted files in the **public** `public-media` bucket stay reachable by direct URL until the purge removes the object. Delete the object immediately (not after 90 days) if the reason for deletion is legal (for example a withdrawn photo release).
