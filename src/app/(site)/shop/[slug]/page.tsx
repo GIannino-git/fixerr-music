@@ -48,7 +48,7 @@ export default async function ProductPage({ params }: Props) {
     <article className="mx-auto max-w-[1400px] px-5 pb-24 pt-32 md:px-10 md:pt-40">
       <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
       <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbJsonLd([{ name: "Shop", path: "/shop" }, { name: p.name, path: `/shop/${p.slug}` }])) }} />
-      <Link href="/shop" className="mb-10 inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-smoke hover:text-bone"><ArrowLeft className="h-4 w-4" /> Shop</Link>
+      <Link href="/shop" className="tap mb-10 gap-2 text-xs uppercase tracking-[0.2em] text-smoke hover:text-bone"><ArrowLeft className="h-4 w-4" /> Shop</Link>
       <div className="grid gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-20">
         <div className="grid gap-3">
           {p.images.length ? p.images.map((src, i) => <div key={src} className="relative aspect-[4/5] overflow-hidden bg-coal"><Image src={src} alt={`${p.name} image ${i + 1}`} fill priority={i === 0} sizes="(max-width: 1024px) 100vw, 55vw" className="object-cover" /></div>) : <Cover title={p.name} priority />}

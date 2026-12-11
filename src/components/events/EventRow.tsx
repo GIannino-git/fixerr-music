@@ -18,7 +18,7 @@ export function EventRow({ event, past }: { event: EventItem; past?: boolean }) 
         <div className="flex flex-wrap items-center gap-2">
           {past && <span className="border border-steel px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-bone/80">Past</span>}
           <h3 className={cn("text-xl font-semibold md:text-2xl", past && "text-bone/85")}>
-            <Link href={`/events/${event.slug}`} className="after:absolute after:inset-0">{event.title}</Link>
+            <Link href={`/events/${event.slug}`} className="tap-sm after:absolute after:inset-0">{event.title}</Link>
           </h3>
           {event.status !== "scheduled" && <span className="bg-amber-500/20 px-2 py-0.5 text-[0.6rem] font-bold uppercase tracking-wider text-amber-200">{event.status}</span>}
           {event.isPlaceholder && <PlaceholderTag />}

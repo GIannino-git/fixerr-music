@@ -18,7 +18,7 @@ export default async function BeatsPage() {
       <Section>{beats.length ? <BeatStore beats={beats} licenses={licenses} /> : <EmptyState title="New beats dropping soon" />}</Section>
       <Section className="border-t border-steel/50" aria-labelledby="lic">
         <h2 id="lic" className="display mb-8 text-5xl">Licence options</h2>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-labelledby="lic">
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead><tr className="border-b border-steel text-xs uppercase tracking-[0.15em] text-smoke"><th className="py-3 pr-4 font-semibold">Licence</th><th className="py-3 pr-4 font-semibold">Deliverables</th><th className="py-3 font-semibold">Terms</th></tr></thead>
             <tbody>

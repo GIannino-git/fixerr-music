@@ -20,7 +20,7 @@ export default async function ContactPage() {
         <div className="grid gap-16 lg:grid-cols-[1.2fr_0.8fr]">
           <ContactForm />
           <aside className="space-y-8">
-            {s.features.booking && <div><p className="eyebrow mb-2">Bookings</p><Link href="/booking" className="text-lg underline">Booking request form</Link></div>}
+            {s.features.booking && <div><p className="eyebrow mb-2">Bookings</p><Link href="/booking" className="tap text-lg underline">Booking request form</Link></div>}
             {s.managementEmail && <div><p className="eyebrow mb-2">Management</p><a className="text-lg underline" href={`mailto:${s.managementEmail}`}>{s.managementEmail}</a></div>}
             {wa && <div><p className="eyebrow mb-2">WhatsApp</p><a className="text-lg underline" href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer">{s.whatsapp}</a></div>}
             {socials.length > 0 && (

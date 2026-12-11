@@ -14,13 +14,17 @@ import { buttonClass } from "@/components/ui/Button";
 import { jsonLd } from "@/lib/security/sanitize";
 import { isSafeHttpUrl } from "@/lib/utils";
 import { siteUrl } from "@/config/site";
+import { getSiteSettings } from "@/lib/settings";
+import { breadcrumbJsonLd, metaDescription, shareMetadata } from "@/lib/seo";
 
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const e = await getEvent((await params).slug);
+  const [e, s] = await Promise.all([getEvent((await params).slug), getSiteSettings()]);
   if (!e) return { title: "Event not found" };
-  return { title: e.title, description: `${e.title} — ${e.venue}, ${e.city}`, alternates: { canonical: `/events/${e.slug}` } };
+  const date = new Intl.DateTimeFormat("en", { dateStyle: "long", timeZone: "America/Curacao" }).format(new Date(e.startsAt));
+  const description = metaDescription([`${e.title}: ${date}`, [e.venue, e.city, e.country].filter(Boolean).join(", "), e.description].filter(Boolean).join(". "));
+  return { title: e.title, description, ...shareMetadata({ path: `/events/${e.slug}`, title: e.title, description, siteName: s.brandName, image: e.posterUrl, imageAlt: `${e.title} poster` }) };
 }
 
 export default async function EventPage({ params }: Props) {
@@ -47,6 +51,7 @@ export default async function EventPage({ params }: Props) {
   return (
     <article className="mx-auto max-w-[1400px] px-5 pb-24 pt-32 md:px-10 md:pt-40">
       <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
+      <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbJsonLd([{ name: "Events", path: "/events" }, { name: e.title, path: `/events/${e.slug}` }])) }} />
       <Link href="/events" className="tap mb-6 gap-2 text-xs uppercase tracking-[0.2em] text-smoke hover:text-bone"><ArrowLeft className="h-4 w-4" aria-hidden /> All events</Link>
       <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="min-w-0">

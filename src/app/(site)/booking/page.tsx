@@ -26,7 +26,7 @@ export default async function BookingPage() {
               <p className="mt-4 text-xs leading-relaxed text-smoke">Requests are reviewed against availability. Nothing is confirmed until you receive written confirmation after the deposit.</p>
             </div>
             {s.bookingEmail && <div><p className="eyebrow mb-2">Direct</p><a href={`mailto:${s.bookingEmail}`} className="underline">{s.bookingEmail}</a></div>}
-            {s.features.pressKit && <div><p className="eyebrow mb-2">Organisers</p><a href="/press-kit" className="text-sm underline">Download the electronic press kit</a></div>}
+            {s.features.pressKit && <div><p className="eyebrow mb-2">Organisers</p><a href="/press-kit" className="tap text-sm underline">Download the electronic press kit</a></div>}
           </aside>
         </div>
       </Section>

@@ -2,23 +2,32 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import { useReducedMotionSafe } from "@/components/ui/useReducedMotionSafe";
 import { Menu, ShoppingBag, User, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/ui/Logo";
 import { useDialog } from "@/components/ui/useDialog";
 import { LanguageSelector } from "./LanguageSelector";
 import { useCart } from "@/components/shop/CartProvider";
+import { usePlayer } from "@/components/music/PlayerProvider";
 import { cn } from "@/lib/utils";
 import type { Locale } from "@/lib/i18n/config";
 
 type Item = { href: string; label: string };
 
+/** Separate component so only this link (not the whole header) re-renders on player time updates. */
+function SkipToPlayer() {
+  const hasPlayer = usePlayer().current !== null;
+  if (!hasPlayer) return null;
+  return <a href="#player" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:bg-red focus:px-4 focus:py-2 focus:text-white">Skip to player</a>;
+}
+
 export function HeaderClient({ primary, secondary, locale, labels, accountHref, shopEnabled, logoSrc, bookHref }: { primary: Item[]; secondary: Item[]; locale: Locale; labels: { menu: string; close: string; account: string; cart: string; book: string; skip: string }; accountHref: string; shopEnabled: boolean; logoSrc: string | null; bookHref: string | null }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe();
   const cart = useCart();
 
   useEffect(() => {
@@ -39,6 +48,8 @@ export function HeaderClient({ primary, secondary, locale, labels, accountHref, 
   return (
     <>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:bg-red focus:px-4 focus:py-2 focus:text-white">{labels.skip}</a>
+      {/* The player bar is last in DOM order (root layout); this lets keyboard users reach it directly. */}
+      <SkipToPlayer />
       <header className={cn("fixed inset-x-0 top-0 z-50 transition-[background,border-color,backdrop-filter] duration-500", scrolled || open ? "border-b border-steel/60 bg-ink/85 backdrop-blur-xl" : "border-b border-transparent bg-gradient-to-b from-ink/70 to-transparent")}>
         <div className="mx-auto flex h-[72px] max-w-[1400px] items-center justify-between gap-6 px-5 md:px-10">
           <Link href="/" className="relative z-10 shrink-0 text-bone" aria-label="FIXERR MUSIC home">

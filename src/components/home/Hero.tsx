@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { motion, useScroll, useTransform } from "framer-motion";
+import { useReducedMotionSafe } from "@/components/ui/useReducedMotionSafe";
 import { ArrowDown } from "lucide-react";
 import { useRef } from "react";
 import type { SocialPlatform } from "@/config/site";
@@ -46,7 +47,7 @@ function GenerativeBackdrop() {
 
 export function Hero(p: Props) {
   const ref = useRef<HTMLElement>(null);
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   const y = useTransform(scrollYProgress, [0, 1], ["0%", reduce ? "0%" : "18%"]);
   const opacity = useTransform(scrollYProgress, [0, 0.8], [1, reduce ? 1 : 0.2]);

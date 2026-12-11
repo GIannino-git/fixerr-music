@@ -59,7 +59,7 @@ export default async function ReleasePage({ params }: Props) {
     <article className="mx-auto max-w-[1400px] px-5 pb-24 pt-32 md:px-10 md:pt-40">
       <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
       <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbJsonLd([{ name: "Music", path: "/music" }, { name: r.title, path: `/music/${r.slug}` }])) }} />
-      <Link href="/music" className="mb-10 inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-smoke hover:text-bone"><ArrowLeft className="h-4 w-4" /> All music</Link>
+      <Link href="/music" className="tap mb-10 gap-2 text-xs uppercase tracking-[0.2em] text-smoke hover:text-bone"><ArrowLeft className="h-4 w-4" /> All music</Link>
       <div className="grid gap-12 lg:grid-cols-[minmax(0,520px)_1fr] lg:gap-20">
         <TiltCover><Cover src={r.coverUrl} title={r.title} priority className="shadow-[0_40px_120px_-30px_rgba(255,31,61,0.35)]" /></TiltCover>
         <div>

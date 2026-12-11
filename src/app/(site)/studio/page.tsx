@@ -38,7 +38,7 @@ export default async function StudioPage() {
                   <div className="md:text-right">
                     <p className="text-2xl font-semibold">{svc.priceUsdCents != null ? <>{svc.priceFrom && <span className="text-sm font-normal text-smoke">from </span>}<Price usdCents={svc.priceUsdCents} /></> : <span className="text-base text-smoke">Price on request</span>}</p>
                     <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-smoke"><Clock className="h-4 w-4" /> {svc.durationLabel}</p>
-                    {svc.bookable && <a href="#quote" className="mt-4 block text-xs font-semibold uppercase tracking-[0.18em] text-red hover:underline">Request quote →</a>}
+                    {svc.bookable && <a href="#quote" className="tap mt-2 text-xs font-semibold uppercase tracking-[0.18em] text-red hover:underline">Request quote →</a>}
                   </div>
                 </li>
               );

@@ -5,7 +5,7 @@ import { getSiteSettings } from "@/lib/settings";
 import { getCurrentUser } from "@/lib/auth";
 import { activeProvider } from "@/lib/payments";
 
-export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
+export const metadata: Metadata = { title: "Checkout", description: "Enter your contact and delivery details to place a FIXERR MUSIC order. Payment instructions are shown once the order is placed.", robots: { index: false } };
 
 export default async function CheckoutPage() {
   const [s, user] = await Promise.all([getSiteSettings(), getCurrentUser()]);

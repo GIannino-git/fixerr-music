@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import { useReducedMotionSafe } from "@/components/ui/useReducedMotionSafe";
 import { ChevronDown, ChevronUp, ListMusic, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
 import { useDialog } from "@/components/ui/useDialog";
 import { usePlayer } from "./PlayerProvider";
@@ -72,7 +73,7 @@ function Volume() {
 
 export function GlobalPlayer() {
   const p = usePlayer();
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe();
 
   // Focus trap, Escape, scroll lock and focus return to the "Expand player" control.
   const dialogRef = useDialog<HTMLDivElement>({ open: p.expanded, onClose: () => p.setExpanded(false) });
@@ -82,7 +83,7 @@ export function GlobalPlayer() {
 
   return (
     <>
-      <div role="region" aria-label="Music player" className="fixed inset-x-0 bottom-0 z-50 border-t border-steel bg-ink/95 backdrop-blur-xl" data-testid="player-bar">
+      <div id="player" tabIndex={-1} role="region" aria-label="Music player" className="fixed inset-x-0 bottom-0 z-50 focus:outline-none border-t border-steel bg-ink/95 backdrop-blur-xl" data-testid="player-bar">
         <div className="absolute inset-x-0 top-0 h-0.5 bg-steel md:hidden" aria-hidden>
           <div className="h-full bg-red" style={{ width: `${p.duration ? (p.currentTime / p.duration) * 100 : 0}%` }} />
         </div>

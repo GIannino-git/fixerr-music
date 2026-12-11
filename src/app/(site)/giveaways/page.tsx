@@ -36,7 +36,7 @@ export default async function GiveawaysPage() {
                     <p className="mt-4 max-w-2xl text-bone/70">{g.description}</p>
                     <p className="mt-4 text-sm text-smoke">{formatDate(g.startsAt)} – {formatDate(g.endsAt)}</p>
                     {g.requirements.length > 0 && <ul className="mt-4 list-inside list-disc text-sm text-bone/70">{g.requirements.map((r) => <li key={r}>{r}</li>)}</ul>}
-                    <details className="mt-4 text-sm text-bone/70"><summary className="cursor-pointer text-bone">Eligibility &amp; official rules</summary><p className="mt-2">{g.eligibility}</p><p className="mt-2 text-xs text-smoke">Winners are selected at random using a cryptographically secure method after the closing date, contacted by email, and announced here. Entries are only used to run this giveaway.</p></details>
+                    <details className="mt-4 text-sm text-bone/70"><summary className="cursor-pointer py-2.5 text-bone">Eligibility &amp; official rules</summary><p className="mt-2">{g.eligibility}</p><p className="mt-2 text-xs text-smoke">Winners are selected at random using a cryptographically secure method after the closing date, contacted by email, and announced here. Entries are only used to run this giveaway.</p></details>
                     <div className="mt-8">
                       {state === "open" && <><div className="mb-8"><Countdown to={g.endsAt} label="Closes in" /></div><GiveawayEntryForm slug={g.slug} eligibility={g.eligibility} /></>}
                       {state === "upcoming" && <Countdown to={g.startsAt} label="Opens in" />}

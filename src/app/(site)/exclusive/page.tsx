@@ -56,7 +56,7 @@ export default async function ExclusivePage() {
                         {!content && <p className="text-xs text-smoke">Unlocked.</p>}
                       </>
                     ) : (
-                      <Link href={user ? "/membership" : "/login?next=/exclusive"} className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-bone/70 hover:text-bone"><Lock className="h-4 w-4" /> {user ? "Upgrade to unlock" : "Log in to unlock"}</Link>
+                      <Link href={user ? "/membership" : "/login?next=/exclusive"} className="tap gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-bone/70 hover:text-bone"><Lock className="h-4 w-4" /> {user ? "Upgrade to unlock" : "Log in to unlock"}</Link>
                     )}
                   </div>
                 </li>

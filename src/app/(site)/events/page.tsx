@@ -35,7 +35,7 @@ export default async function EventsPage() {
       {past.length > 0 && (
         <Section aria-labelledby="past" className="border-t border-steel/50">
           <h2 id="past" className="display mb-8 text-5xl text-bone/70">Previous</h2>
-          <ul className="border-t border-steel/70 opacity-80">{past.map((e) => <EventRow key={e.id} event={e} past />)}</ul>
+          <ul className="border-t border-steel/70">{past.map((e) => <EventRow key={e.id} event={e} past />)}</ul>
         </Section>
       )}
     </>

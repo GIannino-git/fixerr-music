@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
@@ -5,7 +6,12 @@ import { buttonClass } from "@/components/ui/Button";
 import { getMedia } from "@/lib/media";
 
 // Same shell as the public site (header, main landmark, footer) so a lost
-// visitor keeps full navigation. Title metadata is owned by the SEO agent.
+// visitor keeps full navigation.
+export const metadata: Metadata = {
+  title: { absolute: "Page not found — FIXERR MUSIC" },
+  description: "This page does not exist or is not available right now.",
+};
+
 const quickLinks = [
   { href: "/music", label: "Music" },
   { href: "/videos", label: "Videos" },
